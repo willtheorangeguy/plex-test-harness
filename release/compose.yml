@@ -1,0 +1,49 @@
+name: plex-sandbox
+services:
+  init:
+    image: HARNESS_IMAGE
+    network_mode: none
+    command: [python, /init.py]
+    volumes: [media:/media, auth:/auth, plugins:/plugins]
+  server:
+    image: ${SERVER_IMAGE:-plexinc/pms-docker:1.43.6.11212-fa660d0cd@sha256:78be67b5a53da4ca21c9c78614486b9e54a39715f2c4eb558b451c7ff49e02ff}
+    environment:
+      TZ: UTC
+      ADVERTISE_IP: http://127.0.0.1:32400/
+    volumes:
+      - media:/media:ro
+      - state:/config
+    depends_on:
+      init:
+        condition: service_completed_successfully
+  seed:
+    image: HARNESS_IMAGE
+    depends_on: [server]
+    network_mode: service:server
+    environment: &env
+      SERVER_URL: http://127.0.0.1:32400
+    command: [python, /work/seed.py]
+    volumes: [auth:/auth:ro, client:/client]
+  check:
+    profiles: [test]
+    image: HARNESS_IMAGE
+    network_mode: service:server
+    environment: *env
+    volumes: [client:/client]
+    command: [python, /check.py]
+  ui:
+    image: HARNESS_IMAGE
+    depends_on: [server]
+    command: [python, /work/ui.py, "32400"]
+    networks: [default, display]
+    ports: ["127.0.0.1:${UI_PORT:-32400}:8080"]
+networks:
+  default:
+    internal: true
+  display: {}
+volumes:
+  media:
+  state:
+  auth:
+  client:
+  plugins:

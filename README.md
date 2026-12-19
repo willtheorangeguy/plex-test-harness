@@ -45,3 +45,19 @@ TEST_HOOK is a self-contained Python file copied into the isolated runner. Read 
 Default image `plexinc/pms-docker:1.43.6.11212-fa660d0cd@sha256:78be67b5a53da4ca21c9c78614486b9e54a39715f2c4eb558b451c7ff49e02ff`. Set SERVER_IMAGE to another full image reference for compatibility testing. Reset before switching versions. The adapter and build target are specific to PMS XML API. Fixture generation uses digest-pinned mwader/static-ffmpeg 9.0.2-1 and ffprobe. See fixtures/manifest.json for the expected paths.
 
 [Upstream reference](https://github.com/plexinc/pms-docker). Plex software remains under Plex's terms. No server binaries, database snapshots or external harness code are committed. See VALIDATION.md for tested coverage.
+
+## GitHub releases
+
+A pushed stable tag such as `v1.2.3` builds and tests the Linux amd64 harness image, pushes `ghcr.io/<owner>/plex-test-harness:v1.2.3` using the workflow token, and creates or updates the GitHub release. The package path follows the actual repository name in lowercase. The release asset pins the pushed digest. The official media server is pulled separately.
+
+Download **docker-compose.yml** into an empty directory. Docker Compose v2 with the wait command or newer is required. For a private package, sign in to GHCR with read access first. No .env file or source checkout is required. Run these commands in order and check that seed exits successfully.
+
+```sh
+docker compose up -d
+docker compose wait seed
+docker compose run --rm --no-deps check
+```
+
+Open http://127.0.0.1:32400/web or set UI_PORT before starting. Plex uses unclaimed mode. Use `docker compose down` to stop or `docker compose down -v` to reset this sandbox. Use a different Compose project name for concurrent copies.
+
+To test packaging locally from source, run `python release.py test plex-test-harness:local`. This builds the image, runs the packaged scenario on a temporary Compose project, then removes its containers and volumes. The local image and dist/docker-compose.yml remain available.
