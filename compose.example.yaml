@@ -1,0 +1,3 @@
+services:
+  integration:
+    command: [alternate.py]

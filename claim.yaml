@@ -1,0 +1,7 @@
+services:
+  server:
+    environment:
+      PLEX_CLAIM: ${PLEX_CLAIM:?use a disposable account}
+    networks: [default, enrollment]
+networks:
+  enrollment: {}
